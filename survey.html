@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>沐頡景觀｜初步勘景系統</title>
+<!-- EmailJS SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+// 設定值已加密（需通關密碼解鎖），解鎖後才會填入
+let EMAILJS_PUBLIC_KEY='', EMAILJS_SERVICE_ID='', EMAILJS_TEMPLATE_ID='', DRIVE_UPLOAD_URL='';
+const CFG_BLOB='uMI0xdcdFuc/higSavl8o+IUFrUvWvTQs0MxOpYiwaUFMToL+umbZuY4tPqKZiCDMTfw0KwLW7UDN9SfT9U+meJxlm7vDscfzZPn/oABmwliBK2GqAMVkk/ylRHtOz5BFmQypwJxaoxtc1gLDlRFqHp8XFzzkXtR0ZSPHKKwgmjR9gNBfRoYRgP2zSfon9+JxUB5gYoTbHY+Yej372Krc2QaY/tTa+pI8eRKcCb82EMgl6cW56l6exYA8Ss+DbS8J8QpMSy2cyUxjUIxXkWbL8aIuYjm8B3JU4xaC8EUipRkwCEnK+EcS3hMP/V2HV0viUC8YGkKqDhucg==';
+</script>
+<style>
+:root {
+  --forest: #243D24;
+  --moss:   #4A7A4A;
+  --sage:   #7EA87E;
+  --mist:   #EBF2E8;
+  --cream:  #F6F3EC;
+  --earth:  #7A5530;
+  --sand:   #C4A882;
+  --stone:  #8E8880;
+  --ink:    #1A2A1A;
+  --border: #C5D8C0;
+  --white:  #FFFFFF;
+  --gold:   #B8932A;
+  --goldbg: #FDF6E3;
+  --red:    #C0392B;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--cream);
+  font-family: 'PingFang TC','Microsoft JhengHei','Noto Sans TC',sans-serif;
+  color: var(--ink); min-height: 100vh;
+}
+
+/* ═══ HEADER ═══════════════════════════════════════════════ */
+.header {
+  background: linear-gradient(135deg, var(--forest) 0%, #3A6040 60%, var(--moss) 100%);
+  padding: 0; position: sticky; top: 0; z-index: 200;
+  box-shadow: 0 2px 16px rgba(0,0,0,.25);
+}
+.header-inner {
+  max-width: 740px; margin: 0 auto;
+  padding: 16px 20px 14px;
+  display: flex; align-items: center; gap: 14px;
+}
+.logo-wrap {
+  width: 48px; height: 48px; border-radius: 12px;
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; flex-shrink: 0;
+}
+.brand-name { font-size: 19px; font-weight: 800; color: #fff; letter-spacing: .5px; }
+.brand-sub  { font-size: 11px; color: rgba(255,255,255,.6); margin-top: 3px; letter-spacing: 1px; }
+.header-tag {
+  margin-left: auto; background: rgba(255,255,255,.15);
+  border: 1px solid rgba(255,255,255,.25); border-radius: 20px;
+  padding: 5px 14px; font-size: 11px; color: rgba(255,255,255,.85);
+  white-space: nowrap; font-weight: 600; letter-spacing: .5px;
+}
+
+/* ═══ PROGRESS ══════════════════════════════════════════════ */
+.progress-outer { background: var(--forest); padding-bottom: 14px; }
+.progress-inner { max-width: 740px; margin: 0 auto; padding: 0 20px; }
+.step-track { display: flex; align-items: center; }
+.step-node  { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+.step-dot {
+  width: 30px; height: 30px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+  border: 2px solid rgba(255,255,255,.3);
+  background: rgba(255,255,255,.1); color: rgba(255,255,255,.5);
+  transition: all .3s;
+}
+.step-dot.done   { background: var(--sage); border-color: var(--sage); color: #fff; }
+.step-dot.active { background: #fff; border-color: #fff; color: var(--forest); box-shadow: 0 0 0 4px rgba(255,255,255,.2); }
+.step-lbl { font-size: 9px; color: rgba(255,255,255,.4); margin-top: 4px; white-space: nowrap; }
+.step-lbl.active { color: rgba(255,255,255,.9); font-weight: 700; }
+.step-line { flex: 1; height: 2px; background: rgba(255,255,255,.15); margin: 0 4px; margin-bottom: 18px; transition: background .3s; }
+.step-line.done { background: var(--sage); }
+
+/* ═══ MAIN LAYOUT ════════════════════════════════════════════ */
+.main { max-width: 740px; margin: 0 auto; padding: 20px 16px 80px; }
+.card {
+  background: var(--white); border-radius: 18px;
+  box-shadow: 0 4px 32px rgba(36,61,36,.10);
+  overflow: hidden;
+}
+.card-header {
+  background: linear-gradient(135deg, var(--mist), #F0F8ED);
+  padding: 22px 26px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.card-header h2 { font-size: 21px; font-weight: 800; color: var(--forest); }
+.card-header p  { font-size: 13px; color: var(--stone); margin-top: 5px; }
+.sec-accent { display: inline-block; width: 4px; height: 20px;
+  background: var(--moss); border-radius: 2px; margin-right: 10px; vertical-align: middle; }
+.card-body { padding: 24px 26px; }
+
+/* ═══ SECTION LABEL ═════════════════════════════════════════ */
+.sec-label {
+  font-size: 10px; font-weight: 800; color: var(--earth);
+  letter-spacing: 2.5px; text-transform: uppercase;
+  display: flex; align-items: center; gap: 10px;
+  margin: 22px 0 14px;
+}
+.sec-label:first-child { margin-top: 0; }
+.sec-label::after { content:''; flex:1; height:1px; background: var(--border); }
+
+/* ═══ FIELDS ════════════════════════════════════════════════ */
+.field { margin-bottom: 16px; }
+.field label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13.5px; font-weight: 600; color: var(--forest);
+  margin-bottom: 6px;
+}
+.req { color: var(--red); font-size: 14px; }
+.hint { font-size: 11.5px; color: var(--stone); margin-bottom: 7px; line-height: 1.5; }
+.field input, .field select, .field textarea {
+  width: 100%; padding: 11px 14px;
+  border: 1.5px solid var(--border); border-radius: 9px;
+  font-size: 14px; color: var(--ink); background: var(--white);
+  font-family: inherit; outline: none; transition: border .2s, box-shadow .2s;
+  -webkit-appearance: none; appearance: none;
+}
+.field select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234A7A4A' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; padding-right: 38px;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color: var(--moss); box-shadow: 0 0 0 3px rgba(74,122,74,.12);
+}
+.field textarea { resize: vertical; min-height: 76px; line-height: 1.6; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+/* ═══ RADIO GROUP ════════════════════════════════════════════ */
+.radio-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.radio-btn {
+  padding: 8px 16px; border-radius: 22px; cursor: pointer; font-size: 13px;
+  border: 1.5px solid var(--border); background: var(--white); color: var(--ink);
+  transition: all .18s; font-family: inherit; font-weight: 500; user-select: none;
+}
+.radio-btn.sel {
+  background: var(--forest); border-color: var(--forest);
+  color: #fff; font-weight: 700; box-shadow: 0 2px 8px rgba(36,61,36,.2);
+}
+.radio-btn:active { transform: scale(.95); }
+
+/* ═══ CHECKBOX TAG ═══════════════════════════════════════════ */
+.tag-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag-btn {
+  padding: 7px 15px; border-radius: 22px; cursor: pointer; font-size: 13px;
+  border: 1.5px solid var(--border); background: var(--white); color: var(--ink);
+  transition: all .18s; font-family: inherit; font-weight: 500; user-select: none;
+}
+.tag-btn.sel {
+  background: var(--moss); border-color: var(--moss);
+  color: #fff; font-weight: 700;
+}
+.tag-btn:active { transform: scale(.95); }
+
+/* ═══ STYLE CARDS ════════════════════════════════════════════ */
+.style-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.style-card {
+  padding: 13px 12px; border-radius: 11px; cursor: pointer;
+  border: 2px solid var(--border); background: var(--white);
+  transition: all .2s; text-align: center;
+}
+.style-card.sel { border-color: var(--forest); background: var(--mist); }
+.style-emoji { font-size: 22px; margin-bottom: 6px; }
+.style-name  { font-size: 13px; font-weight: 700; color: var(--ink); }
+.style-card.sel .style-name { color: var(--forest); }
+.style-desc  { font-size: 10px; color: var(--stone); line-height: 1.4; margin-top: 4px; }
+
+/* ═══ STAR RATING ════════════════════════════════════════════ */
+.star-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.star-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font-size: 11px; color: var(--stone); cursor: pointer;
+  padding: 8px 12px; border-radius: 9px; border: 1.5px solid var(--border);
+  background: var(--white); transition: all .18s; min-width: 52px; text-align: center;
+}
+.star-item.sel { border-color: var(--gold); background: var(--goldbg); color: var(--gold); font-weight: 700; }
+.star-num { font-size: 18px; font-weight: 800; color: var(--stone); }
+.star-item.sel .star-num { color: var(--gold); }
+
+/* ═══ INFO BOX ═══════════════════════════════════════════════ */
+.info-box {
+  background: var(--mist); border-radius: 10px;
+  padding: 14px 16px; margin-bottom: 16px;
+  border-left: 4px solid var(--moss);
+  font-size: 13px; color: var(--ink); line-height: 1.8;
+}
+.info-box strong { color: var(--forest); }
+.warn-box {
+  background: var(--goldbg); border-radius: 10px;
+  padding: 12px 16px; margin-bottom: 16px;
+  border-left: 4px solid var(--gold);
+  font-size: 12.5px; color: #6B4A00; line-height: 1.7;
+}
+
+/* ═══ SUMMARY ════════════════════════════════════════════════ */
+.summary-scroll {
+  background: var(--cream); border-radius: 10px;
+  padding: 18px; font-size: 12.5px; line-height: 2;
+  color: var(--ink); border-left: 4px solid var(--moss);
+  white-space: pre-wrap; word-break: break-all;
+  max-height: 400px; overflow-y: auto;
+  font-family: 'Courier New', 'Menlo', monospace;
+}
+
+/* ═══ NAV BUTTONS ════════════════════════════════════════════ */
+.nav-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 18px 26px; border-top: 1px solid var(--border);
+  background: #FAFAF8;
+}
+.btn {
+  padding: 13px 28px; border-radius: 10px; font-size: 14px;
+  font-weight: 700; cursor: pointer; font-family: inherit;
+  transition: all .2s; border: none; letter-spacing: .3px;
+}
+.btn-back { background: var(--white); color: var(--forest); border: 1.5px solid var(--border); }
+.btn-back:disabled { opacity: .3; cursor: default; }
+.btn-next { background: var(--forest); color: #fff; box-shadow: 0 3px 12px rgba(36,61,36,.25); }
+.btn-next:hover { background: #1C2E1C; }
+.btn-send { background: var(--earth); color: #fff; box-shadow: 0 3px 12px rgba(122,85,48,.25); }
+.btn-send:hover { background: #5E3F1E; }
+.step-counter { font-size: 12px; color: var(--stone); font-weight: 600; }
+
+/* ═══ SUCCESS ════════════════════════════════════════════════ */
+.success-wrap { text-align: center; padding: 48px 24px; }
+.success-icon { font-size: 64px; margin-bottom: 16px; }
+.success-title { font-size: 24px; font-weight: 800; color: var(--forest); margin-bottom: 8px; }
+.success-sub { font-size: 14px; color: var(--stone); line-height: 1.8; }
+.success-card {
+  margin: 24px auto; padding: 18px 20px; background: var(--mist);
+  border-radius: 12px; font-size: 13px; color: var(--ink);
+  line-height: 2; text-align: left; max-width: 400px;
+}
+.btn-reset { background: var(--white); border: 1.5px solid var(--border); color: var(--forest); margin-top: 12px; }
+
+/* ═══ TOAST ══════════════════════════════════════════════════ */
+.toast {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--forest); color: #fff; padding: 12px 26px;
+  border-radius: 30px; font-size: 13px; font-weight: 600;
+  transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+  z-index: 9999; white-space: nowrap;
+  box-shadow: 0 6px 24px rgba(0,0,0,.25);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ═══ PHOTO UPLOAD ═══════════════════════════════════════════ */
+.photo-zone {
+  border: 2px dashed var(--border); border-radius: 12px;
+  padding: 20px; text-align: center; cursor: pointer;
+  transition: all .2s; background: var(--mist);
+}
+.photo-zone:hover { border-color: var(--moss); background: #E4F0E0; }
+.photo-zone input { display: none; }
+.photo-zone-icon { font-size: 32px; margin-bottom: 8px; }
+.photo-zone-txt { font-size: 13px; color: var(--stone); }
+.photo-zone-sub { font-size: 11px; color: var(--sage); margin-top: 4px; }
+.photo-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.photo-thumb {
+  position: relative; width: 72px; height: 72px; border-radius: 8px;
+  overflow: hidden; border: 2px solid var(--border);
+}
+.photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.photo-del {
+  position: absolute; top: 2px; right: 2px;
+  background: rgba(0,0,0,.55); color: #fff; border: none;
+  border-radius: 50%; width: 18px; height: 18px; font-size: 10px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+
+/* ═══ 語音輸入／多選／拍照記錄 ═══════════════════════════════ */
+.vwrap { position: relative; }
+.field .vwrap input, .field .vwrap textarea { padding-right: 50px; }
+.mic-btn {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+  border: 1.5px solid var(--border); background: var(--mist);
+  font-size: 15px; line-height: 1; padding: 0; transition: all .15s;
+  display: flex; align-items: center; justify-content: center;
+}
+.vwrap.ta .mic-btn { top: 8px; transform: none; }
+.mic-btn:active { transform: translateY(-50%) scale(.92); }
+.vwrap.ta .mic-btn:active { transform: scale(.92); }
+.mic-btn.rec { background: #D32F2F; border-color: #D32F2F; color: #fff; animation: micpulse 1s infinite; }
+@keyframes micpulse { 0%{box-shadow:0 0 0 0 rgba(211,47,47,.5)} 100%{box-shadow:0 0 0 10px rgba(211,47,47,0)} }
+.break { flex-basis: 100%; height: 0; }
+.add-staff { display: flex; gap: 8px; margin-top: 8px; align-items: stretch; }
+.add-staff .vwrap { flex: 1; }
+.btn-mini { padding: 0 18px; border-radius: 9px; background: var(--forest); color: #fff; border: none; font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; }
+.msel { position: relative; }
+.msel-btn {
+  width: 100%; padding: 11px 38px 11px 14px; text-align: left; cursor: pointer;
+  border: 1.5px solid var(--border); border-radius: 9px; font-size: 14px; color: var(--ink);
+  background: var(--white); font-family: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234A7A4A' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+.msel.open .msel-btn { border-color: var(--moss); box-shadow: 0 0 0 3px rgba(74,122,74,.12); }
+.msel-panel {
+  display: none; position: absolute; left: 0; right: 0; min-width: 150px; top: calc(100% + 4px); z-index: 50;
+  background: var(--white); border: 1.5px solid var(--moss); border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.18); max-height: 280px; overflow-y: auto; padding: 6px;
+}
+.msel.open .msel-panel { display: block; }
+.field .msel-opt { display: flex; align-items: center; gap: 8px; padding: 9px 8px; margin: 0; font-size: 13.5px; font-weight: 500; color: var(--ink); cursor: pointer; border-radius: 7px; }
+.field .msel-opt:hover { background: var(--mist); }
+.field .msel-opt input { width: 18px; height: 18px; padding: 0; margin: 0; -webkit-appearance: checkbox; appearance: auto; accent-color: var(--moss); flex: none; }
+.season-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.season-cell { display: flex; align-items: center; gap: 6px; }
+.season-lbl { font-size: 13px; font-weight: 700; color: var(--forest); flex: none; width: 18px; }
+.season-cell select { padding: 9px 30px 9px 10px; font-size: 13px; }
+.loc-btn {
+  margin-top: 8px; padding: 8px 14px; border-radius: 9px; cursor: pointer;
+  border: 1.5px dashed var(--moss); background: var(--mist); color: var(--forest);
+  font-size: 12.5px; font-weight: 700; font-family: inherit;
+}
+.loc-btn:active { transform: scale(.96); }
+.loc-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.photo-tag {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 2px; text-align: center;
+  font-size: 9px; color: #fff; background: rgba(36,61,36,.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.line-tip { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #FFF3CD; border: 1.5px solid #FFC107; color: #5A4000; font-size: 13px; line-height: 1.7; position: relative; }
+.line-tip button { position: absolute; top: 6px; right: 8px; border: none; background: none; font-size: 16px; cursor: pointer; color: #7A5800; }
+
+.gate { position: fixed; inset: 0; z-index: 10000; background: var(--cream); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.gate-box { width: 100%; max-width: 360px; background: var(--white); border-radius: 18px; padding: 28px 24px; box-shadow: 0 10px 40px rgba(0,0,0,.15); text-align: center; }
+.gate-box h2 { color: var(--forest); font-size: 20px; margin-bottom: 6px; }
+.gate-box p { color: var(--stone); font-size: 13px; margin-bottom: 18px; }
+.gate-box input { width: 100%; padding: 13px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 16px; text-align: center; outline: none; font-family: inherit; }
+.gate-box input:focus { border-color: var(--moss); }
+.gate-box button { width: 100%; margin-top: 12px; padding: 13px; border: none; border-radius: 10px; background: var(--forest); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.gate-err { color: #C62828; font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+@media (max-width: 520px) {
+  .card-header, .card-body { padding: 18px 18px; }
+  .nav-bar { padding: 14px 18px; }
+  .grid2 { grid-template-columns: 1fr; }
+  .grid3 { grid-template-columns: 1fr 1fr; }
+  .style-grid { grid-template-columns: 1fr 1fr; }
+  .btn { padding: 12px 20px; font-size: 13px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <div class="logo-wrap">🌿</div>
+    <div>
+      <div class="brand-name">沐頡景觀設計</div>
+      <div class="brand-sub">MU JIE LANDSCAPE DESIGN · EST. 2003</div>
+    </div>
+    <div class="header-tag">初步勘景系統</div>
+  </div>
+  <!-- PROGRESS -->
+  <div class="progress-outer">
+    <div class="progress-inner">
+      <div class="step-track" id="stepTrack"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="card" id="mainCard"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// 步驟定義
+// ════════════════════════════════════════════════════════════
+const STEPS = [
+  { id:'client',   label:'客戶資料', icon:'👤' },
+  { id:'site',     label:'現場勘查', icon:'📍' },
+  { id:'style',    label:'風格需求', icon:'🎨' },
+  { id:'elements', label:'工程項目', icon:'🔧' },
+  { id:'systems',  label:'設備系統', icon:'⚙️' },
+  { id:'photos',   label:'現場照片', icon:'📷' },
+  { id:'send',     label:'確認送出', icon:'📨' },
+];
+
+const STYLES = [
+  { id:'modern',       emoji:'◼️', name:'現代簡約', desc:'幾何線條、低維護植栽' },
+  { id:'japanese',     emoji:'⛩️', name:'日式禪風', desc:'枯山水、竹籬、石燈籠' },
+  { id:'tropical',     emoji:'🌴', name:'熱帶風情', desc:'闊葉植物、棕櫚、水景' },
+  { id:'european',     emoji:'🏛️', name:'歐式古典', desc:'造型樹、噴泉、磚石鋪面' },
+  { id:'natural',      emoji:'🦋', name:'自然生態', desc:'野趣花園、雨水花園' },
+  { id:'contemporary', emoji:'🎋', name:'現代東方', desc:'黑松、山石、當代線條' },
+];
+
+const DEFAULT_STAFF = ['蔡鎮隆','郭菊美','蔡馨惠','蘇培尹'];
+function loadStaff(){
+  try{
+    const extra = JSON.parse(localStorage.getItem('mj_staff_extra')||'[]');
+    return [...DEFAULT_STAFF, ...extra.filter(n=>n && !DEFAULT_STAFF.includes(n))];
+  }catch(e){ return [...DEFAULT_STAFF]; }
+}
+function saveExtraStaff(){
+  try{ localStorage.setItem('mj_staff_extra', JSON.stringify(staffList.filter(n=>!DEFAULT_STAFF.includes(n)))); }catch(e){}
+}
+let staffList = loadStaff();
+let addingStaff = false;
+
+const BUDGET_OPTS = [['under30','30 萬以下'],['30-60','30～60 萬'],['60-100','60～100 萬'],
+  ['100-200','100～200 萬'],['200-500','200～500 萬'],['over500','500 萬以上'],['tbd','待評估']];
+const AGE_OPTS = [['20s','20 多歲'],['30s','30 多歲'],['40s','40 多歲'],['50s','50 多歲'],['60+','60 歲以上']];
+const SHAPE_OPTS = [['rect','規則矩形'],['l','L形'],['irregular','不規則形'],['narrow','狹長型'],['slope','坡地/斜面']];
+const FLOOR_OPTS = ['地下室','地下室頂板','1F 地面層','2F','3F','4F','5F 以上','屋頂層','露台/陽台','坡地'];
+const MSEL_OPTS = { floors: FLOOR_OPTS };
+const SEASONS = ['春','夏','秋','冬'];
+const WIND_OPTS = ['東風','西風','南風','北風','東北風','東南風','西南風','西北風','無明顯風向'];
+const FAMILY_OPTS = ['夫妻','男主人','女主人','小孩','長輩','單身','其他親友'];
+const DECIDER_OPTS = ['男主人','女主人','夫妻共同決定','長輩','子女','其他'];
+function optLabel(arr, v){ return (arr.find(([k])=>k===v)||[v,v])[1]; }
+
+const ELEMENTS = {
+  '軟景工程': ['草坪鋪設','植栽造景','綠牆設計','屋頂花園','垂直綠化'],
+  '硬景工程': ['塑木平台','石材鋪面','格柵遮棚','景觀矮牆','泥作工程','木作造型'],
+  '水景工程': ['景觀水池','噴泉水景','溪流造景','無邊際水景','魚池生態'],
+  '設備工程': ['自動噴灌','景觀照明','排水系統','圍籬圍牆','防水工程'],
+};
+
+// ════════════════════════════════════════════════════════════
+// 表單狀態
+// ════════════════════════════════════════════════════════════
+let step = 0;
+let photos = []; // { name, dataUrl }
+let form = {
+  // Step 0 — 客戶資料
+  caseName:'', date:'', budget:'',
+  clientName:'', clientType:'', clientIndustry:'', clientAge:'',
+  phone:'', address:'', contact:'',
+  familyMembers:'', mainOwner:'', ownerAge:'',
+  designer:'',
+  // Step 1 — 現場勘查
+  totalArea:'', floors:[], orientation:'', shape:'',
+  sunExposure:'', siteCondition:'',
+  windDirection:'', windSeasons:{春:'',夏:'',秋:'',冬:''}, surroundings:'',
+  existingPlants:'', existingHardware:'',
+  constructionStatus:'', craneAccess:'',
+  entryRoute:'', waterSource:'', powerSource:'',
+  drainLocation:'', powerProtect:'',
+  // Step 2 — 風格需求
+  styles:[], styleNotes:'',
+  plantPref:[], avoidElements:'',
+  restNeeds:[], colorPref:'',
+  maintenance:'',
+  // Step 3 — 工程項目
+  elements:{},
+  timeline:'', workNote:'',
+  // Step 4 — 設備系統
+  irrigationType:'', irrigationCtrl:'',
+  lightingType:'', lightingCtrl:'',
+  systemNote:'',
+  // Step 5 — 照片 (handled by photos[])
+  // budget flexible
+  budgetFlexible:'', priority:'', specialNote:'',
+};
+let sent = false;
+
+// ════════════════════════════════════════════════════════════
+// 工具
+// ════════════════════════════════════════════════════════════
+function set(k,v){ form[k]=v; }
+function toggleArr(k,v){
+  form[k]=form[k].includes(v)?form[k].filter(x=>x!==v):[...form[k],v];
+}
+function toggleEl(cat,v){
+  if(!form.elements[cat]) form.elements[cat]=[];
+  form.elements[cat]=form.elements[cat].includes(v)
+    ?form.elements[cat].filter(x=>x!==v)
+    :[...form.elements[cat],v];
+}
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+function today(){
+  const d=new Date();
+  return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ════════════════════════════════════════════════════════════
+// 進度條
+// ════════════════════════════════════════════════════════════
+function renderProgress(){
+  const track=document.getElementById('stepTrack');
+  track.innerHTML='';
+  STEPS.forEach((s,i)=>{
+    const node=document.createElement('div');
+    node.className='step-node';
+    node.innerHTML=`
+      <div class="step-dot ${i<step?'done':i===step?'active':''}">${i<step?'✓':s.icon}</div>
+      <div class="step-lbl ${i===step?'active':''}">${s.label}</div>`;
+    track.appendChild(node);
+    if(i<STEPS.length-1){
+      const line=document.createElement('div');
+      line.className='step-line'+(i<step?' done':'');
+      track.appendChild(line);
+    }
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+// 輔助 render 函式
+// ════════════════════════════════════════════════════════════
+function radios(k, opts, multiKey){
+  // multiKey = true means tag-btn (multi-select), else radio-btn (single)
+  return opts.map(o=>{
+    const isArr=Array.isArray(form[k]);
+    const sel=isArr?form[k].includes(o):form[k]===o;
+    const cls=multiKey?'tag-btn':'radio-btn';
+    return `<button class="${cls}${sel?' sel':''}" data-k="${k}" data-v="${o}" data-multi="${isArr?'1':'0'}">${o}</button>`;
+  }).join('');
+}
+function field(label, req, hint, content){
+  return `<div class="field">
+    <label>${label}${req?`<span class="req">＊</span>`:''}</label>
+    ${hint?`<div class="hint">${hint}</div>`:''}
+    ${content}
+  </div>`;
+}
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function inp(id, placeholder, val, type='text'){
+  return `<input id="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(placeholder)}">`;
+}
+function micBtn(id){ return `<button type="button" class="mic-btn" data-mic="${id}" title="語音輸入" aria-label="語音輸入">🎤</button>`; }
+function vinp(id, placeholder, val, type='text'){ return `<div class="vwrap">${inp(id,placeholder,val,type)}${micBtn(id)}</div>`; }
+function vta(id, placeholder, val, rows=3){ return `<div class="vwrap ta">${ta(id,placeholder,val,rows)}${micBtn(id)}</div>`; }
+function sel(id, opts, val){
+  return `<select id="${id}">
+    <option value="">請選擇</option>
+    ${opts.map(([v,l])=>`<option value="${v}" ${val===v?'selected':''}>${l}</option>`).join('')}
+  </select>`;
+}
+function ta(id, placeholder, val, rows=3){
+  return `<textarea id="${id}" rows="${rows}" placeholder="${esc(placeholder)}">${esc(val)}</textarea>`;
+}
+function secLabel(icon, text){
+  return `<div class="sec-label">${icon} ${text}</div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+// STEP 0 — 客戶資料
+// ════════════════════════════════════════════════════════════
+function renderClient(){
+  return `
+  <div class="card-header">
+    <h2><span class="sec-accent"></span>👤 客戶資料</h2>
+    <p>填寫業主基本資訊與初步案件資料　🎤 欄位右側的麥克風可語音輸入</p>
+  </div>
+  <div class="card-body">
+
+    ${secLabel('📋','案件資訊')}
+    <div class="grid3">
+      ${field('案名',true,'',vinp('f_caseName','例：翠庭住宅造景',form.caseName))}
+      ${field('勘景日期',false,'',inp('f_date','',form.date||today()))}
+      ${field('預算範圍',false,'',sel('f_budget',BUDGET_OPTS,form.budget))}
+    </div>
+
+    ${secLabel('👤','業主資料')}
+    <div class="grid2">
+      ${field('客戶名稱',true,'',vinp('f_clientName','例：王先生',form.clientName))}
+      ${field('對應窗口',false,'',vinp('f_contact','例：王太太',form.contact))}
+    </div>
+    <div class="grid2">
+      ${field('聯絡電話',true,'',inp('f_phone','0912-345-678',form.phone,'tel'))}
+      ${field('工地地址',true,'',vinp('f_address','台中市...',form.address))}
+    </div>
+
+    <div class="field">
+      <label>客戶性質</label>
+      <div class="radio-group" id="clientTypeGroup">
+        ${radios('clientType',['私人住宅','建設公司','商業空間','渡假村/飯店','校園/公共','廠房/辦公'])}
+      </div>
+    </div>
+
+    <div class="grid3">
+      ${field('業主行業',false,'',vinp('f_clientIndustry','例：科技業',form.clientIndustry))}
+      ${field('業主年齡（目視）',false,'',sel('f_clientAge',AGE_OPTS,form.clientAge))}
+      ${field('勘景人員',false,'',staffSelect())}
+    </div>
+
+    ${secLabel('👨‍👩‍👧','家庭成員')}
+    <div class="grid2">
+      ${field('家庭成員組成',false,'下拉可快速加入，也可語音或手動補充',
+        `<select id="f_familyPick"><option value="">＋ 快速加入成員</option>${FAMILY_OPTS.map(o=>`<option value="${o}">${o}</option>`).join('')}</select><div style="height:8px"></div>`
+        + vta('f_familyMembers','例：夫妻2人、小孩2位（10歲以下）、長輩1位',form.familyMembers,2))}
+      ${field('主要決策者',false,'誰是主要決定景觀設計的人？',sel('f_mainOwner',DECIDER_OPTS.map(o=>[o,o]),form.mainOwner))}
+    </div>
+  </div>
+  ${renderNav(true,false,false)}`;
+}
+
+// ════════════════════════════════════════════════════════════
+// STEP 1 — 現場勘查
+// ════════════════════════════════════════════════════════════
+function renderSite(){
+  return `
+  <div class="card-header">
+    <h2><span class="sec-accent"></span>📍 工地現場勘查</h2>
+    <p>詳細記錄現場環境條件與施工限制</p>
+  </div>
+  <div class="card-body">
+
+    ${secLabel('📐','空間基本條件')}
+    <div class="grid3">
+      ${field('預估面積（m²）',true,'',inp('f_totalArea','例：80',form.totalArea,'number'))}
+      ${field('所在樓層（可複選）',false,'',mselHtml('floors','請選擇（可複選）'))}
+      ${field('空間形狀',false,'',sel('f_shape',SHAPE_OPTS,form.shape))}
+    </div>
+
+    <div class="field">
+      <label>主要朝向（方位）</label>
+      <div class="radio-group" id="orientGroup">
+        ${radios('orientation',['東向','西向','南向','北向','東南','西南','東北','西北','四面環繞'])}
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <label>日照程度</label>
+        <div class="radio-group" id="sunGroup">
+          ${radios('sunExposure',['全日照','半日照','遮蔭多','室內/陰暗'])}
+        </div>
+      </div>
+      <div class="field">
+        <label>基地狀況</label>
+        <div class="radio-group" id="siteCondGroup">
+          ${radios('siteCondition',['毛胚空地','已有舊景觀','有建築物','坡地地形'])}
+        </div>
+      </div>
+    </div>
+
+    ${secLabel('🌬️','環境觀察')}
+    <div class="grid2">
+      ${field('四季風向',false,'',windSeasonsHtml())}
+      ${field('周邊環境（路名）',false,'',vinp('f_surroundings','例：東側中科路、南側社區圍牆',form.surroundings))}
+    </div>
+
+    ${secLabel('🏗️','現場施工條件')}
+    ${field('現場原有植栽、硬體，以及必須保留部分',false,'',
+      vta('f_existingPlants','例：大樟樹一棵需保留、舊水泥地坪需打除、原有鐵門保留...',form.existingPlants,2))}
+    ${field('現場施工狀況（家具、門窗、水電、裝潢進度）',false,'',
+      vta('f_constructionStatus','例：裝修已完成90%、窗戶已安裝、廚房家電已進場...',form.constructionStatus,2))}
+
+    <div class="grid2">
+      ${field('周邊環境觀察（吊車、貨車可進入？）',false,'',
+        vta('f_craneAccess','例：巷弄寬度約3m，小貨車可進，吊車無法入...',form.craneAccess,2))}
+      ${field('進場動線安排（進料、裁木區、保護區）',false,'',
+        vta('f_entryRoute','例：從北側大門進場，庭院左側設暫放區...',form.entryRoute,2))}
+    </div>
+
+    ${secLabel('💧','外水外電排水資料')}
+    <div class="grid3">
+      ${field('水源位置 / 流量大小',false,'',vinp('f_waterSource','例：北側牆面有4分水管',form.waterSource)+locPhoto('水源位置','water'))}
+      ${field('電源位置 / 是否需保護',false,'',vinp('f_powerSource','例：車庫旁110V插座，距景觀區5m',form.powerSource)+locPhoto('電源位置','power'))}
+      ${field('排水孔位置',false,'',vinp('f_drainLocation','例：西南角落一個4吋孔',form.drainLocation)+locPhoto('排水孔位置','drain'))}
+    </div>
+  </div>
+  ${renderNav()}`;
+}
+
+// ════════════════════════════════════════════════════════════
+// STEP 2 — 風格需求
+// ════════════════════════════════════════════════════════════
+function renderStyle(){
+  return `
+  <div class="card-header">
+    <h2><span class="sec-accent"></span>🎨 風格與植栽需求</h2>
+    <p>了解業主的審美偏好與生活使用需求</p>
+  </div>
+  <div class="card-body">
+
+    ${secLabel('🎨','景觀風格偏好')}
+    <div class="hint">可複選，選出最吸引業主的風格方向</div>
+    <div class="style-grid" id="styleGrid">
+      ${STYLES.map(s=>`
+        <div class="style-card${form.styles.includes(s.id)?' sel':''}" data-style="${s.id}">
+          <div class="style-emoji">${s.emoji}</div>
+          <div class="style-name">${s.name}${form.styles.includes(s.id)?' ✓':''}</div>
+          <div class="style-desc">${s.desc}</div>
+        </div>`).join('')}
+    </div>
+    ${field('風格補充說明','',null,vta('f_styleNotes','例：希望有日式禪風但加入台灣本土植物，不要太過嚴肅...',form.styleNotes,2))}
+
+    ${secLabel('🌱','植栽喜好')}
+    <div class="field">
+      <label>植栽偏好（可複選）</label>
+      <div class="tag-group" id="plantPrefGroup">
+        ${radios('plantPref',['低維護耐旱植物','熱帶闊葉植物','開花觀賞植物','喬木遮蔭','香草蔬果','台灣原生種','竹類植物'],true)}
+      </div>
+    </div>
+    ${field('不希望出現的元素或植物','','',vinp('f_avoidElements','例：不要針葉樹、不要人工感強的材料',form.avoidElements))}
+
+    ${secLabel('🏡','休憩與使用需求')}
+    <div class="field">
+      <label>休憩需求（可複選）</label>
+      <div class="tag-group" id="restNeedsGroup">
+        ${radios('restNeeds',['戶外用餐/BBQ','兒童遊戲區','寵物友善','戶外派對聚會','冥想/靜思','種植蔬果','無障礙動線','停車空間'],true)}
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <label>偏好色調</label>
+        <div class="radio-group" id="colorPrefGroup">
+          ${radios('colorPref',['清新綠色系','大地棕土系','純淨白灰系','繽紛多彩','深沉神秘','自然混搭'])}
+        </div>
+      </div>
+      <div class="field">
+        <label>維護意願</label>
+        <div class="radio-group" id="maintGroup">
+          ${radios('maintenance',['越低維護越好','每週簡單照料','願意定期養護','委託後續維護'])}
+        </div>
+      </div>
+    </div>
+  </div>
+  ${renderNav()}`;
+}
+
+// ════════════════════════════════════════════════════════════
+// STEP 3 — 工程項目
+// ════════════════════════════════════════════════════════════
+function renderElements(){
+  const cats=Object.keys(ELEMENTS);
+  return `
+  <div class="card-header">
+    <h2><span class="sec-accent"></span>🔧 工程項目需求</h2>
+    <p>勾選業主希望納入的景觀工程項目</p>
+  </div>
+  <div class="card-body">
+    ${cats.map(cat=>`
+      ${secLabel('▸',cat)}
+      <div class="tag-group" style="margin-bottom:4px;">
+        ${ELEMENTS[cat].map(el=>{
+          const sel=(form.elements[cat]||[]).includes(el);
+          return `<button class="tag-btn${sel?' sel':''}" data-el-cat="${cat}" data-el-val="${el}">${sel?'✓ ':''}${el}</button>`;
+        }).join('')}
+      </div>`).join('')}
+
+    ${secLabel('📅','施工排程')}
+    <div class="grid2">
+      <div class="field">
+        <label>期望完工時間</label>
+        <div class="radio-group" id="timelineGroup">
+          ${radios('timeline',['1個月內','1–3個月','3–6個月','時間彈性'])}
+        </div>
+      </div>
+      <div class="field">
+        ${field('特殊施工備註','','',vta('f_workNote','例：需配合室內裝修進度、禁止週末施工...',form.workNote,3))}
+      </div>
+    </div>
+  </div>
+  ${renderNav()}`;
+}
+
+// ════════════════════════════════════════════════════════════
+// STEP 4 — 設備系統
+// ════════════════════════════════════════════════════════════
+function renderSystems(){
+  return `
+  <div class="card-header">
+    <h2><span class="sec-accent"></span>⚙️ 設備系統規劃</h2>
+    <p>噴灌系統與景觀照明建議</p>
+  </div>
+  <div class="card-body">
+
+    ${secLabel('💧','自動噴灌系統')}
+    <div class="warn-box">
+      ⚠️ 噴灌系統預估均不含過濾器費用，現場用水量及水壓請現勘確認。
+    </div>
+    <div class="field">
+      <label>噴灌類型建議</label>
+      <div class="radio-group" id="irrigTypeGroup">
+        ${radios('irrigationType',[
+          'PE管＋地插式噴頭（短程）',
+          'PVC管＋PE管＋地插式＋伸縮噴頭',
+          'PVC管＋伸縮噴頭（較大範圍）',
+          '無需噴灌',
+        ])}
+      </div>
+    </div>
+    <div class="field">
+      <label>控制方式</label>
+      <div class="radio-group" id="irrigCtrlGroup">
+        ${radios('irrigationCtrl',[
+          '電池單站控制主機',
+          '定時器主機＋電磁閥',
+          '定時器＋電磁閥＋雨水感知',
+          '4站定時器',
+        ])}
+        <span class="break"></span>
+        ${radios('irrigationCtrl',['待評估'])}
+      </div>
+    </div>
+
+    ${secLabel('💡','景觀照明系統')}
+    <div class="field">
+      <label>照明類型建議</label>
+      <div class="radio-group" id="lightTypeGroup">
+        ${radios('lightingType',[
+          '定時器＋投樹燈＋矮燈',
+          '定時器＋投樹燈＋矮燈＋戶外開關',
+          '水中燈',
+          '無需照明',
+        ])}
+      </div>
+    </div>
+    <div class="field">
+      <label>控制方式</label>
+      <div class="radio-group" id="lightCtrlGroup">
+        ${radios('lightingCtrl',['定時器','光控感應','手動開關','智慧控制','待評估'])}
+      </div>
+    </div>
+
+    ${secLabel('📝','預算與備註')}
+    <div class="grid2">
+      <div class="field">
+        <label>預算彈性</label>
+        <div class="radio-group" id="budgetFlexGroup">
+          ${radios('budgetFlexible',['預算固定','可上調10%','可上調20%','預算開放'])}
+        </div>
+      </div>
+      <div class="field">
+        ${field('優先投資項目','','若預算有限，哪些最重要？',vta('f_priority','例：水景和照明最優先，植栽可簡單一點...',form.priority,3))}
+      </div>
+    </div>
+    ${field('特殊需求或備註','','',vta('f_specialNote','例：業主有養狗（需防逃設計）、長輩需無障礙動線、常舉辦戶外聚會...',form.specialNote,3))}
+  </div>
+  ${renderNav()}`;
+}
+
+// ════════════════════════════════════════════════════════════
+// STEP 5 — 現場照片
+// ════════════════════════════════════════════════════════════
+function renderPhotos(){
+  return `
+  <div class="card-header">
+    <h2><span class="sec-accent"></span>📷 現場勘景照片</h2>
+    <p>上傳現場照片，協助設計師掌握現地狀況</p>
+  </div>
+  <div class="card-body">
+    <div class="info-box">
+      📌 建議拍攝：<strong>全景、各方位角落、現有設施、施工動線、外水外電位置</strong><br>
+      最多上傳 <strong>10 張</strong>，每張自動壓縮至約 500KB 以內
+    </div>
+
+    <div class="photo-zone" id="photoZone" onclick="document.getElementById('photoInput').click()">
+      <input type="file" id="photoInput" accept="image/*" multiple>
+      <div class="photo-zone-icon">📸</div>
+      <div class="photo-zone-txt">點擊或拖曳上傳現場照片</div>
+      <div class="photo-zone-sub">支援 JPG、PNG、HEIC（最多10張）</div>
+    </div>
+
+    <div class="photo-preview" id="photoPreview">
+      ${renderPhotoThumbs()}
+    </div>
+
+    <div style="margin-top:16px; font-size:12px; color:var(--stone);">
+      已上傳 <span id="photoCount" style="font-weight:700;color:var(--forest);">${photos.length}</span> / 10 張
+    </div>
+  </div>
+  ${renderNav()}`;
+}
+
+function thumbHtml(p,i){
+  return `
+    <div class="photo-thumb">
+      <img src="${p.dataUrl}" alt="${esc(p.name)}">
+      ${p.tag?`<span class="photo-tag">${esc(p.tag)}</span>`:''}
+      <button class="photo-del" onclick="removePhoto(${i})">✕</button>
+    </div>`;
+}
+function renderPhotoThumbs(){
+  return photos.map((p,i)=>thumbHtml(p,i)).join('');
+}
+function locThumbs(tag){
+  return photos.map((p,i)=>p.tag===tag?thumbHtml(p,i):'').join('');
+}
+function refreshPhotoUI(){
+  const pv=document.getElementById('photoPreview'); if(pv) pv.innerHTML=renderPhotoThumbs();
+  const pc=document.getElementById('photoCount'); if(pc) pc.textContent=photos.length;
+  document.querySelectorAll('[data-loc-thumbs]').forEach(el=>{ el.innerHTML=locThumbs(el.dataset.locThumbs); });
+}
+function removePhoto(i){
+  photos.splice(i,1);
+  refreshPhotoUI();
+}
+function locPhoto(tag,key){
+  return `<button type="button" class="loc-btn" data-loc-btn="${key}">📷 拍照記錄位置</button>
+    <input type="file" accept="image/*" capture="environment" hidden data-loc="${tag}" data-key="${key}">
+    <div class="loc-thumbs" data-loc-thumbs="${tag}">${locThumbs(tag)}</div>`;
+}
+function handleLocPhoto(tag, file){
+  if(!file) return;
+  if(photos.length >= 10){ toast('⚠️ 照片已達上限 10 張'); return; }
+  compressImage(file, dataUrl => {
+    const d=new Date(), pad=n=>String(n).padStart(2,'0');
+    photos.push({ name:`${tag}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.jpg`, dataUrl, tag });
+    refreshPhotoUI();
+    toast(`📷 已加入「${tag}」照片`);
+  });
+}
+
+function bindPhotoInput(){
+  const inp=document.getElementById('photoInput');
+  const zone=document.getElementById('photoZone');
+  if(!inp) return;
+
+  inp.addEventListener('change', e => handleFiles(e.target.files));
+
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.style.borderColor='var(--moss)'; });
+  zone.addEventListener('dragleave', () => { zone.style.borderColor=''; });
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.style.borderColor='';
+    handleFiles(e.dataTransfer.files);
+  });
+}
+
+function handleFiles(files){
+  const remaining = 10 - photos.length;
+  const toProcess = Math.min(files.length, remaining);
+  if(toProcess === 0){ toast('⚠️ 已達上限 10 張'); return; }
+
+  let done = 0;
+  Array.from(files).slice(0, toProcess).forEach(file => {
+    compressImage(file, dataUrl => {
+      photos.push({ name: file.name, dataUrl });
+      done++;
+      if(done === toProcess){ refreshPhotoUI(); }
+    });
+  });
+}
+
+function compressImage(file, cb){
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const MAX = 1000;
+      let w = img.width, h = img.height;
+      if(w > MAX || h > MAX){
+        if(w > h){ h = Math.round(h*MAX/w); w = MAX; }
+        else { w = Math.round(w*MAX/h); h = MAX; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      cb(canvas.toDataURL('image/jpeg', 0.72));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ════════════════════════════════════════════════════════════
+// STEP 6 — 確認送出
+// ════════════════════════════════════════════════════════════
+function buildEmailBody(){
+  const styleNames = form.styles.map(id=>STYLES.find(s=>s.id===id)?.name||id).join('、')||'未選擇';
+  const elSummary = Object.entries(form.elements)
+    .filter(([,v])=>v&&v.length)
+    .map(([k,v])=>`  [${k}] ${v.join('、')}`)
+    .join('\n') || '  未選擇';
+  const now = new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei'});
+  return `【沐頡景觀設計｜初步勘景評估單】
+填寫時間：${now}
+━━━━━━━━━━━━━━━━━━━━━━━━
+
+▌ 一、案件資訊
+案名：${form.caseName||'（未填）'}
+勘景日期：${form.date||'（未填）'}
+預算範圍：${optLabel(BUDGET_OPTS,form.budget)||'（未填）'}
+預算彈性：${form.budgetFlexible||'（未填）'}
+勘景人員：${form.designer||'（未填）'}
+
+▌ 二、業主資料
+客戶名稱：${form.clientName||'（未填）'}
+對應窗口：${form.contact||'（未填）'}
+聯絡電話：${form.phone||'（未填）'}
+工地地址：${form.address||'（未填）'}
+客戶性質：${form.clientType||'（未填）'}
+業主行業：${form.clientIndustry||'（未填）'}
+業主年齡：${optLabel(AGE_OPTS,form.clientAge)||'（未填）'}
+家庭成員：${form.familyMembers||'（未填）'}
+主要決策者：${form.mainOwner||'（未填）'}
+
+▌ 三、工地現場勘查
+預估面積：${form.totalArea?form.totalArea+' m²':'（未填）'}
+所在樓層：${form.floors.join('、')||'（未填）'}
+空間形狀：${optLabel(SHAPE_OPTS,form.shape)||'（未填）'}
+主要朝向：${form.orientation||'（未填）'}
+日照程度：${form.sunExposure||'（未填）'}
+基地狀況：${form.siteCondition||'（未填）'}
+四季風向：${form.windDirection||'（未填）'}
+周邊環境：${form.surroundings||'（未填）'}
+現有植栽/硬體：${form.existingPlants||'（無）'}
+施工現況：${form.constructionStatus||'（無）'}
+吊車/貨車評估：${form.craneAccess||'（無）'}
+進場動線：${form.entryRoute||'（無）'}
+水源位置：${form.waterSource||'（未填）'}
+電源位置：${form.powerSource||'（未填）'}
+排水孔位置：${form.drainLocation||'（未填）'}
+
+▌ 四、風格與植栽需求
+偏好風格：${styleNames}
+風格補充：${form.styleNotes||'（無）'}
+植栽喜好：${form.plantPref.join('、')||'（未選）'}
+排除元素：${form.avoidElements||'（無）'}
+休憩需求：${form.restNeeds.join('、')||'（未選）'}
+偏好色調：${form.colorPref||'（未填）'}
+維護意願：${form.maintenance||'（未填）'}
+
+▌ 五、工程項目需求
+${elSummary}
+期望完工：${form.timeline||'（未填）'}
+施工備註：${form.workNote||'（無）'}
+
+▌ 六、設備系統
+噴灌類型：${form.irrigationType||'（未填）'}
+噴灌控制：${form.irrigationCtrl||'（未填）'}
+照明類型：${form.lightingType||'（未填）'}
+照明控制：${form.lightingCtrl||'（未填）'}
+
+▌ 七、預算與備註
+優先項目：${form.priority||'（無）'}
+特殊需求：${form.specialNote||'（無）'}
+
+▌ 八、現場照片
+現場照片：${photos.length} 張${photos.length?'（照片連結列於信末）':''}
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+本單由沐頡景觀設計初步勘景系統自動產生
+台中市西屯區中科路1155號 ｜ 04-24652058 ｜ LINE: @mj99999`;
+}
+
+function buildSubject(){
+  return `【初步勘景評估單】${form.caseName||form.clientName||'新案件'}｜${form.date||today()}`;
+}
+
+function renderSend(){
+  const body = buildEmailBody();
+  const ejsReady = EMAILJS_SERVICE_ID !== 'YOUR_SERVICE_ID';
+  return `
+  <div class="card-header">
+    <h2><span class="sec-accent"></span>📨 確認並送出勘景單</h2>
+    <p>請確認所有資料無誤後送出</p>
+  </div>
+  <div class="card-body">
+
+    ${!ejsReady ? `
+    <div style="background:#FFF3CD;border:1.5px solid #FFC107;border-radius:12px;padding:16px 18px;margin-bottom:18px;">
+      <div style="font-weight:800;color:#7A5800;font-size:14px;margin-bottom:10px;">⚙️ 首次使用：請先完成 EmailJS 設定（約 5 分鐘）</div>
+      <div style="font-size:13px;color:#5A4000;line-height:2;">
+        <b>步驟 1</b>｜前往 <a href="https://www.emailjs.com" target="_blank" style="color:var(--moss);">emailjs.com</a> 免費註冊帳號<br>
+        <b>步驟 2</b>｜新增 Email Service（選 Gmail，連結 mujie999999@gmail.com）<br>
+        <b>步驟 3</b>｜新增 Email Template，To Email 填 <code>mujie999999@gmail.com</code><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Template 內容只需一個變數：<code>{{message}}</code><br>
+        <b>步驟 4</b>｜複製以下三組 ID，填入本頁面頂部的設定區
+      </div>
+      <div style="margin-top:12px;background:#fff8e1;border-radius:8px;padding:12px;font-size:12px;color:#6B4A00;line-height:1.9;font-family:monospace;">
+        EMAILJS_PUBLIC_KEY  = 帳號 → Account → Public Key<br>
+        EMAILJS_SERVICE_ID  = Email Services → Service ID<br>
+        EMAILJS_TEMPLATE_ID = Email Templates → Template ID
+      </div>
+    </div>` : `
+    <div class="info-box">
+      ✅ EmailJS 已設定完成<br>
+      📮 收件信箱：<strong>mujie999999@gmail.com</strong><br>
+      📌 主旨：<strong>${buildSubject()}</strong><br>
+      📷 現場照片：<strong>${photos.length} 張</strong>（${DRIVE_UPLOAD_URL!=='YOUR_APPS_SCRIPT_WEB_APP_URL' ? '將上傳至 Google Drive，信件附連結' : '尚未設定 Drive 上傳，將以文字提示列於信中'}）
+    </div>`}
+
+    <div class="summary-label" style="font-size:13px;font-weight:700;color:var(--forest);margin-bottom:10px;">📋 勘景單預覽</div>
+    <div class="summary-scroll">${body}</div>
+
+    <div id="sendStatus" style="display:none;margin-top:14px;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600;"></div>
+  </div>
+  ${renderNav(false,false,true)}`;
+}
+
+// ════════════════════════════════════════════════════════════
+// NAV BAR
+// ════════════════════════════════════════════════════════════
+function renderNav(backDisabled=false, nextOnly=false, isSend=false){
+  const backBtn=`<button class="btn btn-back" onclick="goBack()" ${backDisabled?'disabled':''}>← 上一步</button>`;
+  const counter=`<span class="step-counter">${step+1} / ${STEPS.length}</span>`;
+  if(isSend){
+    return `<div class="nav-bar">${backBtn}${counter}
+      <button class="btn btn-send" onclick="doSend()">📨 寄送勘景單</button></div>`;
+  }
+  return `<div class="nav-bar">${backBtn}${counter}
+    <button class="btn btn-next" onclick="goNext()">下一步 →</button></div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+// 成功畫面
+// ════════════════════════════════════════════════════════════
+function renderSuccess(){
+  return `
+  <div class="card-header">
+    <h2><span class="sec-accent"></span>✅ 勘景單已成功送出</h2>
+  </div>
+  <div class="card-body">
+    <div class="success-wrap">
+      <div class="success-icon">✅</div>
+      <div class="success-title">勘景單寄出成功！</div>
+      <div class="success-sub">已自動寄送至<br><strong>mujie999999@gmail.com</strong></div>
+      <div class="success-card">
+        📋 案名：${form.caseName||'（未填）'}<br>
+        👤 客戶：${form.clientName||'（未填）'}<br>
+        📍 地址：${form.address||'（未填）'}<br>
+        📐 面積：${form.totalArea?form.totalArea+' m²':'待現勘'}<br>
+        🎨 風格：${form.styles.map(id=>STYLES.find(s=>s.id===id)?.name).filter(Boolean).join('、')||'—'}<br>
+        📷 照片：${photos.length} 張
+      </div>
+      <button class="btn btn-reset" onclick="resetAll()">＋ 填寫新勘景單</button>
+    </div>
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+// 主渲染
+// ════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════
+// 元件：人員下拉、樓層複選、四季風向
+// ════════════════════════════════════════════════════════════
+function staffSelect(){
+  const opts = staffList.map(n=>`<option value="${esc(n)}" ${!addingStaff&&form.designer===n?'selected':''}>${esc(n)}</option>`).join('');
+  return `<select id="f_designer"><option value="">請選擇</option>${opts}<option value="__new__" ${addingStaff?'selected':''}>＋ 新增人員…</option></select>`
+    + (addingStaff ? `<div class="add-staff">${vinp('f_newStaff','輸入新人員姓名','')}<button type="button" class="btn-mini" id="btnAddStaff">加入</button></div>` : '');
+}
+function commitNewStaff(){
+  const el=document.getElementById('f_newStaff');
+  const name=((el&&el.value)||'').trim();
+  if(!name){ toast('⚠️ 請輸入人員姓名'); return; }
+  if(!staffList.includes(name)){ staffList.push(name); saveExtraStaff(); }
+  form.designer=name; addingStaff=false; render();
+}
+function mselHtml(key, placeholder){
+  const opts=MSEL_OPTS[key], sel=form[key];
+  return `<div class="msel" data-msel="${key}">
+    <button type="button" class="msel-btn">${sel.length?esc(sel.join('、')):placeholder}</button>
+    <div class="msel-panel">${opts.map(o=>`<label class="msel-opt"><input type="checkbox" value="${esc(o)}" ${sel.includes(o)?'checked':''}>${esc(o)}</label>`).join('')}</div>
+  </div>`;
+}
+function closeAllMsel(except){
+  document.querySelectorAll('.msel.open').forEach(b=>{ if(b!==except) b.classList.remove('open'); });
+}
+document.addEventListener('click', e=>{ if(!e.target.closest('.msel')) closeAllMsel(); });
+function windSeasonsHtml(){
+  return `<div class="season-grid">${SEASONS.map(s=>`
+    <div class="season-cell"><span class="season-lbl">${s}</span>
+      <select data-season="${s}"><option value="">請選擇</option>${WIND_OPTS.map(w=>`<option ${form.windSeasons[s]===w?'selected':''}>${w}</option>`).join('')}</select>
+    </div>`).join('')}</div>`;
+}
+function syncWind(){
+  form.windDirection = SEASONS.filter(s=>form.windSeasons[s]).map(s=>`${s}季${form.windSeasons[s]}`).join('、');
+}
+
+// ════════════════════════════════════════════════════════════
+// 語音輸入（Web Speech API，國語）
+// ════════════════════════════════════════════════════════════
+let micRec=null, micBtnActive=null, micWanted=false;
+function stopMic(){
+  micWanted=false;
+  if(micRec){ try{ micRec.onend=null; micRec.stop(); }catch(e){} micRec=null; }
+  if(micBtnActive){ micBtnActive.classList.remove('rec'); micBtnActive=null; }
+}
+function toggleMic(btn){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast('⚠️ 此瀏覽器不支援語音輸入，請用 Chrome／Safari，或按手機鍵盤上的麥克風'); return; }
+  if(micBtnActive===btn){ stopMic(); return; }
+  stopMic();
+  const el=document.getElementById(btn.dataset.mic);
+  if(!el) return;
+  micWanted=true; micBtnActive=btn; btn.classList.add('rec');
+  const startOne=()=>{
+    if(!micWanted) return;
+    const base=el.value;
+    let gotResult=false;
+    const r=new SR();
+    r.lang='zh-TW'; r.interimResults=true; r.continuous=false; r.maxAlternatives=1;
+    micRec=r;
+    r.onresult=e=>{
+      let t=''; for(let i=0;i<e.results.length;i++) t+=e.results[i][0].transcript;
+      t=t.trim(); if(!t) return;
+      gotResult=true;
+      const sep=(el.tagName==='TEXTAREA'&&base&&!/[\s，。、；;,.!！?？]$/.test(base))?'，':'';
+      el.value=base+sep+t;
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+    r.onerror=e=>{
+      if(e.error==='no-speech'||e.error==='aborted') return;
+      micWanted=false;
+      toast(e.error==='not-allowed'||e.error==='service-not-allowed' ? '⚠️ 請允許瀏覽器使用麥克風' : '⚠️ 語音輸入失敗：'+e.error);
+    };
+    r.onend=()=>{ if(micWanted&&gotResult){ setTimeout(startOne,120); } else { stopMic(); } };
+    try{ r.start(); }catch(err){ stopMic(); }
+  };
+  startOne();
+}
+
+const RENDERS=[renderClient,renderSite,renderStyle,renderElements,renderSystems,renderPhotos,renderSend];
+
+function render(){
+  stopMic();
+  renderProgress();
+  const card=document.getElementById('mainCard');
+  card.innerHTML = sent ? renderSuccess() : RENDERS[step]();
+  bindInputs();
+  if(step===5) bindPhotoInput();
+}
+
+function bindInputs(){
+  // text/select/textarea bindings
+  const map={
+    f_caseName:'caseName', f_date:'date',
+    f_clientName:'clientName', f_phone:'phone', f_address:'address',
+    f_contact:'contact', f_clientIndustry:'clientIndustry', f_clientAge:'clientAge',
+    f_familyMembers:'familyMembers', f_mainOwner:'mainOwner',
+    f_totalArea:'totalArea', f_shape:'shape',
+    f_surroundings:'surroundings',
+    f_existingPlants:'existingPlants', f_constructionStatus:'constructionStatus',
+    f_craneAccess:'craneAccess', f_entryRoute:'entryRoute',
+    f_waterSource:'waterSource', f_powerSource:'powerSource', f_drainLocation:'drainLocation',
+    f_styleNotes:'styleNotes', f_avoidElements:'avoidElements',
+    f_workNote:'workNote', f_priority:'priority', f_specialNote:'specialNote',
+    f_budget:'budget',
+  };
+  Object.entries(map).forEach(([id,k])=>{
+    const el=document.getElementById(id);
+    if(el) el.addEventListener('input',e=>set(k,e.target.value));
+  });
+
+  // 語音輸入按鈕
+  document.querySelectorAll('.mic-btn').forEach(b=>b.addEventListener('click',()=>toggleMic(b)));
+
+  // 勘景人員下拉＋新增人員
+  const ds=document.getElementById('f_designer');
+  if(ds) ds.addEventListener('change',()=>{
+    if(ds.value==='__new__'){
+      addingStaff=true; form.designer=''; render();
+      setTimeout(()=>{ const n=document.getElementById('f_newStaff'); if(n) n.focus(); },0);
+    } else {
+      addingStaff=false; set('designer',ds.value);
+      const w=document.querySelector('.add-staff'); if(w) w.remove();
+    }
+  });
+  const ab=document.getElementById('btnAddStaff');
+  if(ab) ab.addEventListener('click',commitNewStaff);
+  const ni=document.getElementById('f_newStaff');
+  if(ni) ni.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); commitNewStaff(); } });
+
+  // 家庭成員下拉：加入文字框
+  const fp=document.getElementById('f_familyPick');
+  if(fp) fp.addEventListener('change',()=>{
+    const v=fp.value; if(!v) return;
+    const ta_=document.getElementById('f_familyMembers');
+    const next=form.familyMembers?form.familyMembers+'、'+v:v;
+    set('familyMembers',next); if(ta_) ta_.value=next;
+    fp.value='';
+  });
+
+  // 樓層複選
+  document.querySelectorAll('[data-msel]').forEach(box=>{
+    const key=box.dataset.msel, btn=box.querySelector('.msel-btn');
+    btn.addEventListener('click',e=>{ e.stopPropagation(); closeAllMsel(box); box.classList.toggle('open'); });
+    box.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.addEventListener('change',()=>{
+      const v=cb.value;
+      const cur=cb.checked?[...form[key].filter(x=>x!==v),v]:form[key].filter(x=>x!==v);
+      form[key]=MSEL_OPTS[key].filter(o=>cur.includes(o));
+      btn.textContent=form[key].length?form[key].join('、'):'請選擇（可複選）';
+    }));
+  });
+
+  // 四季風向
+  document.querySelectorAll('[data-season]').forEach(sel=>sel.addEventListener('change',()=>{
+    form.windSeasons[sel.dataset.season]=sel.value; syncWind();
+  }));
+
+  // 位置拍照
+  document.querySelectorAll('[data-loc-btn]').forEach(b=>b.addEventListener('click',()=>b.nextElementSibling.click()));
+  document.querySelectorAll('input[data-loc]').forEach(inp_=>inp_.addEventListener('change',e=>{
+    handleLocPhoto(inp_.dataset.loc, e.target.files[0]); inp_.value='';
+  }));
+
+  // radio / tag buttons
+  document.querySelectorAll('.radio-btn, .tag-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const k=btn.dataset.k, v=btn.dataset.v, multi=btn.dataset.multi==='1';
+      if(!k) return;
+      if(multi){ toggleArr(k,v); }
+      else { set(k,v); }
+      render();
+    });
+  });
+
+  // style cards
+  document.querySelectorAll('[data-style]').forEach(el=>{
+    el.addEventListener('click',()=>{ toggleArr('styles',el.dataset.style); render(); });
+  });
+
+  // element tags
+  document.querySelectorAll('[data-el-cat]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      toggleEl(btn.dataset.elCat, btn.dataset.elVal); render();
+    });
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+// 導覽
+// ════════════════════════════════════════════════════════════
+function goNext(){
+  if(step===0&&(!form.caseName||!form.clientName||!form.phone||!form.address)){
+    toast('⚠️ 請填寫案名、客戶名稱、電話與地址'); return;
+  }
+  if(step===1&&!form.totalArea){
+    toast('⚠️ 請填寫預估面積'); return;
+  }
+  if(step===2&&form.styles.length===0){
+    toast('⚠️ 請至少選擇一種風格'); return;
+  }
+  step++; render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function goBack(){
+  if(step>0){ step--; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+}
+async function doSend(){
+  const statusEl = document.getElementById('sendStatus');
+  const sendBtn  = document.querySelector('.btn-send');
+  if(!sendBtn) return;
+
+  // ── EmailJS 未設定 → 備用 mailto（截短版，不含照片連結）
+  if(EMAILJS_SERVICE_ID === 'YOUR_SERVICE_ID'){
+    const subject = encodeURIComponent(buildSubject());
+    const shortBody = encodeURIComponent(buildShortBody());
+    const url = `mailto:mujie999999@gmail.com?subject=${subject}&body=${shortBody}`;
+    if(url.length > 1800){
+      toast('⚠️ 請先完成 EmailJS 設定後再寄出');
+      return;
+    }
+    window.location.href = url;
+    markSent();
+    return;
+  }
+
+  // ── 先上傳照片到 Google Drive，取得連結
+  sendBtn.disabled = true;
+  let photoResults = [];
+  if(photos.length > 0 && DRIVE_UPLOAD_URL !== 'YOUR_APPS_SCRIPT_WEB_APP_URL'){
+    sendBtn.textContent = `⏳ 上傳照片中… (0/${photos.length})`;
+    photoResults = [];
+    for(let i=0;i<photos.length;i++){
+      const p = photos[i];
+      sendBtn.textContent = `⏳ 上傳照片中… (${i+1}/${photos.length})`;
+      try{
+        const res = await fetch(DRIVE_UPLOAD_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            caseName: form.caseName || form.clientName || '未命名案件',
+            fileName: p.name,
+            dataUrl: p.dataUrl
+          })
+        });
+        const json = await res.json();
+        photoResults.push({ name: p.name, link: json.link || null });
+      }catch(err){
+        console.error('照片上傳失敗：', p.name, err);
+        photoResults.push({ name: p.name, link: null });
+      }
+    }
+  }
+
+  // ── 組合照片區塊：成功的放連結，失敗的提示手動補傳
+  let photoBlock = '';
+  if(photos.length > 0){
+    if(DRIVE_UPLOAD_URL === 'YOUR_APPS_SCRIPT_WEB_APP_URL'){
+      photoBlock = `（尚未設定 Google Drive 上傳，請於系統後台補上 Apps Script 網址後再寄送，目前共 ${photos.length} 張照片未隨信附上）`;
+    } else {
+      photoBlock = photoResults.map((r,i)=>
+        r.link ? `[照片${i+1}] ${r.name}\n${r.link}` : `[照片${i+1}] ${r.name}\n⚠️ 上傳失敗，請手動傳送此照片`
+      ).join('\n');
+    }
+  }
+
+  // ── EmailJS 寄出
+  sendBtn.textContent = '⏳ 寄送中…';
+  statusEl.style.display = 'none';
+
+  const fullMsg = buildEmailBody();
+
+  try {
+    const res = await emailjs.send(
+      EMAILJS_SERVICE_ID,
+      EMAILJS_TEMPLATE_ID,
+      {
+        to_email:  'mujie999999@gmail.com',
+        subject:   buildSubject(),
+        message:   fullMsg + (photos.length ? `\n\n📷 現場照片（${photos.length}張，點連結查看）\n${photoBlock}` : ''),
+        case_name: form.caseName || '新案件',
+        client:    form.clientName || '',
+        phone:     form.phone || '',
+        address:   form.address || '',
+      },
+      EMAILJS_PUBLIC_KEY
+    );
+    if(res.status === 200){ markSent(); }
+    else { showSendError('寄送失敗，請重試（狀態碼：'+res.status+'）'); sendBtn.disabled=false; sendBtn.textContent='📨 寄送勘景單'; }
+  } catch(err){
+    console.error(err);
+    showSendError('寄送失敗：' + (err.text || err.message || '未知錯誤'));
+    sendBtn.disabled = false;
+    sendBtn.textContent = '📨 寄送勘景單';
+  }
+}
+
+function buildShortBody(){
+  return `【沐頡景觀｜初步勘景單】\n案名：${form.caseName}\n客戶：${form.clientName}\n電話：${form.phone}\n地址：${form.address}\n面積：${form.totalArea||'待勘'}m²\n預算：${optLabel(BUDGET_OPTS,form.budget)}\n風格：${form.styles.map(id=>STYLES.find(s=>s.id===id)?.name).join('、')}\n\n（完整資料請至系統重新填寫並透過 EmailJS 寄出）`;
+}
+
+function markSent(){
+  sent = true;
+  render();
+  document.getElementById('stepTrack').closest('.progress-outer').style.display='none';
+}
+
+function showSendError(msg){
+  const el = document.getElementById('sendStatus');
+  if(!el) return;
+  el.style.display = 'block';
+  el.style.background = '#FFF0F0';
+  el.style.border = '1px solid #FFB8B8';
+  el.style.color = '#CC0000';
+  el.textContent = '❌ ' + msg;
+}
+function resetAll(){
+  photos=[];
+  form={
+    caseName:'', date:'', budget:'',
+    clientName:'', clientType:'', clientIndustry:'', clientAge:'',
+    phone:'', address:'', contact:'', familyMembers:'', mainOwner:'', designer:'',
+    totalArea:'', floors:[], orientation:'', shape:'',
+    sunExposure:'', siteCondition:'', windDirection:'', windSeasons:{春:'',夏:'',秋:'',冬:''}, surroundings:'',
+    existingPlants:'', constructionStatus:'', craneAccess:'', entryRoute:'',
+    waterSource:'', powerSource:'', drainLocation:'',
+    styles:[], styleNotes:'', plantPref:[], avoidElements:'',
+    restNeeds:[], colorPref:'', maintenance:'',
+    elements:{}, timeline:'', workNote:'',
+    irrigationType:'', irrigationCtrl:'', lightingType:'', lightingCtrl:'',
+    budgetFlexible:'', priority:'', specialNote:'',
+  };
+  step=0; sent=false; addingStaff=false;
+  document.getElementById('stepTrack').closest('.progress-outer').style.display='';
+  render(); window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ════════════════════════════════════════════════════════════
+// 初始化
+// ════════════════════════════════════════════════════════════
+// 通關密碼（解鎖後才取得 EmailJS 與 Drive 設定）
+// ════════════════════════════════════════════════════════════
+async function decryptCfg(pass){
+  const raw=Uint8Array.from(atob(CFG_BLOB),ch=>ch.charCodeAt(0));
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:raw.slice(0,16),iterations:200000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(16,28)},key,raw.slice(28));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+function applyCfg(c){
+  EMAILJS_PUBLIC_KEY=c.pub; EMAILJS_SERVICE_ID=c.svc; EMAILJS_TEMPLATE_ID=c.tpl; DRIVE_UPLOAD_URL=c.drive;
+  try{ if(window.emailjs) emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY }); }catch(e){}
+}
+function showGate(msg){
+  const g=document.createElement('div'); g.className='gate'; g.id='gate';
+  g.innerHTML=`<div class="gate-box"><h2>🌿 沐頡景觀</h2><p>初步勘景系統｜請輸入通關密碼</p>
+    <input id="gatePass" type="password" autocomplete="off" placeholder="通關密碼">
+    <button type="button" id="gateBtn">進入</button><div class="gate-err" id="gateErr">${msg||''}</div></div>`;
+  document.body.appendChild(g);
+  const go=async()=>{
+    const v=document.getElementById('gatePass').value.trim(); if(!v) return;
+    const btn=document.getElementById('gateBtn'); btn.disabled=true; btn.textContent='驗證中…';
+    try{
+      const cfg=await decryptCfg(v);
+      try{ localStorage.setItem('mj_survey_pass',v); }catch(e){}
+      applyCfg(cfg); g.remove(); startApp();
+    }catch(e){
+      btn.disabled=false; btn.textContent='進入';
+      document.getElementById('gateErr').textContent='❌ 密碼錯誤，請再試一次';
+    }
+  };
+  document.getElementById('gateBtn').onclick=go;
+  document.getElementById('gatePass').addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
+  setTimeout(()=>{ const i=document.getElementById('gatePass'); if(i) i.focus(); },50);
+}
+function startApp(){
+  // LINE 內建瀏覽器提示（語音輸入、拍照在其中常不可用）
+  if(/Line\//i.test(navigator.userAgent) && !document.querySelector('.line-tip')){
+    const card=document.getElementById('mainCard');
+    const tip=document.createElement('div');
+    tip.className='line-tip';
+    tip.innerHTML='📱 目前在 LINE 內開啟。若 🎤 語音輸入或拍照無法使用，請點右下角「⋯」或右上角選單 →「以預設瀏覽器開啟」。<button type="button" aria-label="關閉">✕</button>';
+    tip.querySelector('button').onclick=()=>tip.remove();
+    card.parentNode.insertBefore(tip,card);
+  }
+  render();
+}
+(async function boot(){
+  let saved=''; try{ saved=localStorage.getItem('mj_survey_pass')||''; }catch(e){}
+  if(saved){
+    try{ applyCfg(await decryptCfg(saved)); startApp(); return; }
+    catch(e){ try{ localStorage.removeItem('mj_survey_pass'); }catch(_){} }
+  }
+  showGate('');
+})();
+</script>
+</body>
+</html>
