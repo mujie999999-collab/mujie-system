@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="format-detection" content="telephone=no"><title>沐頡助理 撥號</title><style>
+body{margin:0;min-height:100vh;display:grid;place-content:center;gap:18px;justify-items:center;background:#0f4a33;color:#fff;font:18px/1.5 "PingFang TC","Microsoft JhengHei",sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+h1{font-size:30px;margin:0}a{display:block;background:#ffd34d;color:#10231a;font-size:26px;font-weight:700;padding:22px 40px;border-radius:18px;text-decoration:none}p{margin:0;color:#dff0e6}</style></head><body><h1 id="h"></h1><a id="a" hidden></a><p id="p"></p><script>
+/* 號碼只放在網址 # 後面，不會送到伺服器，也不儲存。只接受電話號碼與 LINE 個人連結代碼 */
+var m=location.hash.match(/^#(tel|line)=([^&]+)$/),k=m&&m[1],v=m?decodeURIComponent(m[2]):'',ok=k==='tel'?/^\+?[\d*#,]{3,20}$/.test(v):k==='line'?/^[\w-]{4,40}$/.test(v):false,$=function(i){return document.getElementById(i)};
+if(ok){var u=k==='tel'?'tel:'+v.replace(/#/g,'%23'):'line://ti/p/'+v;$('h').textContent=k==='tel'?v:'用 LINE 聯絡';$('a').textContent=k==='tel'?'撥號':'打開 LINE';$('a').href=u;$('a').hidden=false;$('p').textContent=k==='tel'?'沒有自動跳出時，請按「撥號」':'打開後請按「語音通話」';setTimeout(function(){location.href=u},150)}else{$('h').textContent='沒有收到號碼';$('p').textContent='請從沐頡助理按聯絡人開啟'}
+</script></body></html>
